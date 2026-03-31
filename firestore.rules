@@ -1,0 +1,138 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (Auth UID)
+    // Fields:
+    //   - uid: string (required)
+    //   - name: string (required)
+    //   - email: string (required, email format)
+    //   - role: string (required, enum: ['admin', 'client'])
+    //   - createdAt: timestamp (optional)
+    //
+    // Collection: clients
+    // Document ID: clientId
+    // Fields:
+    //   - name: string (required)
+    //   - industry: string (required)
+    //   - contactEmail: string (required, email format)
+    //   - socialLinks: map (optional)
+    //   - servicePackage: string (required, enum: ['Basic', 'Standard', 'Premium'])
+    //   - startDate: string (required)
+    //   - status: string (required, enum: ['active', 'archived'])
+    //
+    // Collection: content
+    // Document ID: contentId
+    // Fields:
+    //   - clientId: string (required)
+    //   - mediaUrl: string (optional)
+    //   - caption: string (required)
+    //   - platforms: list (optional)
+    //   - status: string (required, enum: ['Draft', 'Awaiting Approval', 'Approved', 'Scheduled', 'Posted'])
+    //   - scheduledTime: timestamp (optional)
+    //   - authorId: string (optional)
+    //
+    // Collection: tasks
+    // Document ID: taskId
+    // Fields:
+    //   - clientId: string (required)
+    //   - title: string (required)
+    //   - status: string (required, enum: ['To Do', 'In Progress', 'Completed'])
+    //   - deadline: timestamp (optional)
+    //   - assignedTo: string (optional)
+    //
+    // Collection: messages
+    // Document ID: messageId
+    // Fields:
+    //   - clientId: string (required)
+    //   - senderId: string (required)
+    //   - text: string (required)
+    //   - timestamp: timestamp (required)
+    //   - isInternal: bool (optional)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        getUserData().role == 'admin' ||
+        (request.auth.token.email.lower() == "eyuelabebe050@gmail.com" && request.auth.token.email_verified == true) ||
+        (request.auth.token.email.lower() == "eyuel060@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isClient() {
+      return isAuthenticated() && getUserData().role == 'client';
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow create: if isAuthenticated() && isOwner(userId) && 
+                    hasOnlyAllowedFields(['uid', 'name', 'email', 'role', 'createdAt']) &&
+                    request.resource.data.role == 'client'; // Self-registration defaults to client
+      allow update: if isAuthenticated() && (isAdmin() || (isOwner(userId) && request.resource.data.role == resource.data.role));
+      allow delete: if isAdmin();
+    }
+
+    match /clients/{clientId} {
+      allow read: if isAuthenticated(); // All authenticated users can see clients (filtered by UI)
+      allow write: if isAdmin();
+    }
+
+    match /content/{contentId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAuthenticated() && (isAdmin() || (isClient() && hasOnlyAllowedFields(['status', 'clientId', 'mediaUrl', 'caption', 'platforms', 'scheduledTime', 'authorId'])));
+      allow delete: if isAdmin();
+    }
+
+    match /tasks/{taskId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
+      allow create: if isAdmin();
+      allow update: if isAuthenticated() && (isOwner(resource.data.userId) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /messages/{messageId} {
+      allow read: if isAuthenticated() && (!resource.data.isInternal || isAdmin());
+      allow create: if isAuthenticated();
+      allow update, delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "System user (Admin or Client)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "name": { "type": "string", "description": "Full name" },
+        "email": { "type": "string", "format": "email", "description": "User email" },
+        "role": { "type": "string", "enum": ["admin", "client"], "description": "User role" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account creation date" }
+      },
+      "required": ["uid", "name", "email", "role"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Business client managed by ENZO",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Business Name" },
+        "industry": { "type": "string", "description": "Industry sector" },
+        "contactEmail": { "type": "string", "format": "email", "description": "Contact email" },
+        "socialLinks": { "type": "object", "description": "Links to TikTok, IG, etc." },
+        "servicePackage": { "type": "string", "enum": ["Basic", "Standard", "Premium"], "description": "Service tier" },
+        "startDate": { "type": "string", "format": "date", "description": "Contract start date" },
+        "status": { "type": "string", "enum": ["active", "archived"], "description": "Client status" }
+      },
+      "required": ["name", "industry", "contactEmail", "servicePackage"]
+    },
+    "Content": {
+      "title": "Content",
+      "description": "Social media post content",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string", "description": "Reference to Client ID" },
+        "mediaUrl": { "type": "string", "description": "URL to media in storage" },
+        "caption": { "type": "string", "description": "Post caption" },
+        "platforms": { "type": "array", "items": { "type": "string" }, "description": "Target platforms" },
+        "status": { "type": "string", "enum": ["Draft", "Awaiting Approval", "Approved", "Scheduled", "Posted"], "description": "Content status" },
+        "scheduledTime": { "type": "string", "format": "date-time", "description": "Scheduled post time" },
+        "authorId": { "type": "string", "description": "Admin who created the content" }
+      },
+      "required": ["clientId", "caption", "status"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Work task for a client",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string", "description": "Reference to Client ID" },
+        "title": { "type": "string", "description": "Task title" },
+        "status": { "type": "string", "enum": ["To Do", "In Progress", "Completed"], "description": "Task status" },
+        "deadline": { "type": "string", "format": "date-time", "description": "Task deadline" },
+        "assignedTo": { "type": "string", "description": "User ID assigned to task" }
+      },
+      "required": ["clientId", "title", "status"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Communication message",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string", "description": "Reference to Client ID" },
+        "senderId": { "type": "string", "description": "User ID of sender" },
+        "text": { "type": "string", "description": "Message content" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Message time" },
+        "isInternal": { "type": "boolean", "description": "If true, only visible to admins" }
+      },
+      "required": ["clientId", "senderId", "text", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "User", "description": "User profiles" },
+    "/clients/{clientId}": { "schema": "Client", "description": "Client business data" },
+    "/content/{contentId}": { "schema": "Content", "description": "Social media content items" },
+    "/tasks/{taskId}": { "schema": "Task", "description": "Tasks and workflows" },
+    "/messages/{messageId}": { "schema": "Message", "description": "Communication threads" }
+  }
+}

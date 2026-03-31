@@ -1,0 +1,8 @@
+{
+  "name": "ENZO OS",
+  "description": "Futuristic minimal social media marketing agency OS for managing clients, content, and analytics.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
